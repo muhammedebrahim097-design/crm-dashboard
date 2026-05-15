@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM Pending Cases — Operations Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#060a12;
+  --s0:#0c1220;
+  --s1:#111827;
+  --s2:#162030;
+  --s3:#1c2a3f;
+  --border:#1e2d42;
+  --border2:#243348;
+  --blue:#3b82f6;
+  --blue2:#60a5fa;
+  --cyan:#22d3ee;
+  --green:#22c55e;
+  --amber:#f59e0b;
+  --red:#ef4444;
+  --red2:#fca5a5;
+  --purple:#a78bfa;
+  --text:#cbd5e1;
+  --text2:#94a3b8;
+  --text3:#64748b;
+  --white:#f1f5f9;
+  --danger-bg:rgba(239,68,68,0.08);
+  --danger-border:rgba(239,68,68,0.2);
+  --r:14px;
+  --r2:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:13px;line-height:1.5;}
+
+/* ── GATE ── */
+#gate{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;}
+.gate-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(59,130,246,0.06),transparent 70%);pointer-events:none;}
+.gate-card{position:relative;background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:40px 44px 36px;width:380px;box-shadow:0 0 0 1px rgba(59,130,246,0.05),0 24px 80px rgba(0,0,0,0.6);}
+.gate-logo{width:48px;height:48px;background:linear-gradient(135deg,#1d4ed8,#0891b2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 20px;box-shadow:0 0 24px rgba(59,130,246,0.3);}
+.gate-card h2{font-size:20px;font-weight:700;color:var(--white);text-align:center;margin-bottom:4px;}
+.gate-card .gate-sub{font-size:12px;color:var(--text3);text-align:center;margin-bottom:28px;}
+.role-tabs{display:flex;gap:6px;background:var(--s0);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:20px;}
+.role-tab{flex:1;padding:8px;border:none;border-radius:7px;background:transparent;color:var(--text2);font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;}
+.role-tab.active{background:var(--s3);color:var(--white);box-shadow:0 1px 4px rgba(0,0,0,.4);}
+.gate-hint{font-size:11px;color:var(--text3);text-align:center;margin-bottom:14px;padding:8px;background:var(--s0);border-radius:8px;border:1px solid var(--border);}
+.gate-hint strong{color:var(--text2);}
+.gate-input{width:100%;padding:11px 14px;background:var(--s0);border:1px solid var(--border);border-radius:9px;color:var(--white);font-family:'Inter',sans-serif;font-size:15px;letter-spacing:5px;text-align:center;margin-bottom:12px;outline:none;transition:border-color .2s,box-shadow .2s;}
+.gate-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,0.12);}
+.gate-btn{width:100%;padding:11px;background:linear-gradient(135deg,#1d4ed8,#0e7490);border:none;border-radius:9px;color:#fff;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.3px;transition:opacity .2s,transform .15s;}
+.gate-btn:hover{opacity:.9;transform:translateY(-1px);}
+.gate-err{color:var(--red2);font-size:12px;text-align:center;margin-top:10px;display:none;}
+
+/* ── APP SHELL ── */
+#app{display:none;}
+.topbar{position:sticky;top:0;z-index:100;height:54px;background:rgba(6,10,18,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;}
+.topbar-l{display:flex;align-items:center;gap:12px;}
+.topbar-logo{width:30px;height:30px;background:linear-gradient(135deg,#1d4ed8,#0891b2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.topbar h1{font-size:15px;font-weight:700;color:var(--white);letter-spacing:-.2px;}
+.topbar-r{display:flex;align-items:center;gap:12px;}
+.role-pill{padding:3px 11px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px;}
+.role-admin{background:rgba(167,139,250,0.15);color:var(--purple);border:1px solid rgba(167,139,250,0.25);}
+.role-viewer{background:rgba(34,211,238,0.1);color:var(--cyan);border:1px solid rgba(34,211,238,0.2);}
+.topbar-time{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;}
+.signout-btn{padding:5px 12px;background:transparent;border:1px solid var(--border2);border-radius:7px;color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;}
+.signout-btn:hover{border-color:var(--text3);color:var(--white);}
+
+/* ── ADMIN BAR ── */
+#admin-bar{background:linear-gradient(90deg,rgba(29,78,216,0.12),rgba(8,145,178,0.08));border-bottom:1px solid rgba(59,130,246,0.15);padding:10px 28px;display:flex;align-items:center;gap:16px;}
+.admin-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--blue2);}
+.upload-trigger{display:flex;align-items:center;gap:7px;padding:7px 16px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.25);border-radius:8px;color:var(--blue2);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;}
+.upload-trigger:hover{background:rgba(59,130,246,0.2);border-color:var(--blue);}
+#file-input{display:none;}
+.upload-status{font-size:12px;color:var(--text3);}
+.upload-status.ok{color:var(--green);}
+
+/* ── MAIN ── */
+.main{padding:24px 28px;max-width:1560px;margin:0 auto;}
+
+/* ── ALERT ── */
+.alert-banner{background:linear-gradient(90deg,rgba(239,68,68,0.12),rgba(239,68,68,0.04));border:1px solid var(--danger-border);border-left:3px solid var(--red);border-radius:var(--r2);padding:12px 18px;margin-bottom:22px;display:flex;align-items:center;gap:12px;}
+.alert-icon{font-size:18px;}
+.alert-text{font-size:12px;color:var(--text);}
+.alert-text strong{color:var(--red2);font-size:13px;}
+.alert-count{margin-left:auto;background:var(--red);color:#fff;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;}
+
+/* ── KPI ROW ── */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:22px;}
+.kpi{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s;}
+.kpi:hover{border-color:var(--border2);}
+.kpi-accent{position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);margin-bottom:8px;}
+.kpi-val{font-size:32px;font-weight:700;color:var(--white);line-height:1;font-family:'JetBrains Mono',monospace;}
+.kpi-meta{font-size:11px;color:var(--text3);margin-top:5px;}
+.kpi-icon{position:absolute;right:14px;top:14px;font-size:22px;opacity:.12;}
+.kpi.danger .kpi-val{color:var(--red2);}
+.kpi.amber .kpi-val{color:var(--amber);}
+
+/* ── SECTION HEAD ── */
+.sec-head{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--text3);margin:28px 0 14px;display:flex;align-items:center;gap:10px;}
+.sec-head::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── CARDS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;box-shadow:0 1px 3px rgba(0,0,0,.5),0 8px 32px rgba(0,0,0,.4);}
+.card-title{font-size:12px;font-weight:700;color:var(--white);margin-bottom:16px;display:flex;align-items:center;gap:7px;letter-spacing:-.1px;}
+.ct-icon{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.ct-blue{background:rgba(59,130,246,0.15);}
+.ct-cyan{background:rgba(34,211,238,0.1);}
+.ct-amber{background:rgba(245,158,11,0.1);}
+.ct-purple{background:rgba(167,139,250,0.12);}
+
+/* ── BAR CHART ── */
+.bar-list{display:flex;flex-direction:column;gap:7px;}
+.brow{display:flex;align-items:center;gap:8px;}
+.blabel{font-size:11px;color:var(--text);width:130px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.btrack{flex:1;height:22px;background:var(--s0);border-radius:5px;overflow:hidden;}
+.bfill{height:100%;border-radius:5px;display:flex;align-items:center;padding-left:8px;font-size:10px;font-weight:700;color:rgba(255,255,255,.85);min-width:22px;}
+.bpct{font-size:10px;color:var(--text3);width:32px;text-align:right;flex-shrink:0;}
+
+/* ── DONUT ── */
+.donut-wrap{display:flex;align-items:center;gap:20px;}
+.donut-legend{flex:1;display:flex;flex-direction:column;gap:7px;}
+.leg-item{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text);}
+.leg-dot{width:8px;height:8px;border-radius:3px;flex-shrink:0;}
+.leg-val{margin-left:auto;font-weight:700;color:var(--white);font-family:'JetBrains Mono',monospace;font-size:11px;}
+.leg-pct{color:var(--text3);font-size:10px;min-width:28px;text-align:right;}
+
+/* ── AGING ── */
+.aging-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.aging-cell{background:var(--s0);border:1px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center;}
+.aging-cell .av{font-size:28px;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--white);line-height:1;}
+.aging-cell .al{font-size:10px;color:var(--text3);margin-top:4px;}
+.aging-cell.crit{border-color:var(--danger-border);background:var(--danger-bg);}
+.aging-cell.crit .av{color:var(--red2);}
+.aging-cell.warn{border-color:rgba(245,158,11,.2);background:rgba(245,158,11,.06);}
+.aging-cell.warn .av{color:var(--amber);}
+
+/* ── INSIGHTS ── */
+.insights-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+.insight{background:var(--s2);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;display:flex;gap:12px;align-items:flex-start;}
+.insight-icon{font-size:20px;flex-shrink:0;margin-top:1px;}
+.insight-title{font-size:12px;font-weight:700;color:var(--white);margin-bottom:3px;}
+.insight-body{font-size:11px;color:var(--text2);line-height:1.55;}
+.insight.red{border-left:2px solid var(--red);}
+.insight.amber{border-left:2px solid var(--amber);}
+.insight.green{border-left:2px solid var(--green);}
+.insight.blue{border-left:2px solid var(--blue);}
+.insight.purple{border-left:2px solid var(--purple);}
+.insight.cyan{border-left:2px solid var(--cyan);}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{padding:9px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);font-weight:700;border-bottom:1px solid var(--border);text-align:left;background:var(--s1);}
+.tbl td{padding:10px 12px;border-bottom:1px solid rgba(30,45,66,.5);color:var(--text);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:var(--s2);}
+.tbl .erow td{background:rgba(239,68,68,.06)!important;}
+.tbl .erow:hover td{background:rgba(239,68,68,.12)!important;}
+.tbl-wrap{overflow-x:auto;max-height:500px;overflow-y:auto;}
+.tbl-wrap::-webkit-scrollbar{width:5px;height:5px;}
+.tbl-wrap::-webkit-scrollbar-track{background:var(--s0);}
+.tbl-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* ── FILTERS ── */
+.filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;}
+.fsel{padding:7px 12px;background:var(--s0);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Inter',sans-serif;font-size:12px;outline:none;cursor:pointer;transition:border-color .2s;}
+.fsel:focus{border-color:var(--blue);}
+.filter-label{font-size:11px;color:var(--text3);font-weight:600;}
+.results-count{margin-left:auto;font-size:11px;color:var(--text3);}
+.results-count strong{color:var(--text2);}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;}
+.b-red{background:rgba(239,68,68,.15);color:#fca5a5;}
+.b-blue{background:rgba(59,130,246,.15);color:#93c5fd;}
+.b-cyan{background:rgba(34,211,238,.1);color:#67e8f9;}
+.b-amber{background:rgba(245,158,11,.15);color:#fcd34d;}
+.b-green{background:rgba(34,197,94,.12);color:#86efac;}
+.b-purple{background:rgba(167,139,250,.12);color:#c4b5fd;}
+.b-gray{background:rgba(100,116,139,.12);color:#94a3b8;}
+.hrs-crit{color:var(--red2);font-weight:700;font-family:'JetBrains Mono',monospace;font-size:11px;}
+.hrs-warn{color:var(--amber);font-weight:600;font-family:'JetBrains Mono',monospace;font-size:11px;}
+.hrs-ok{color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:11px;}
+.mono{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--blue2);}
+.empty{text-align:center;padding:40px;color:var(--text3);font-size:12px;}
+
+/* ── LOCATION BREAKDOWN PANEL ── */
+.loc-panel{display:flex;flex-direction:column;gap:14px;}
+.loc-block{background:var(--s0);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.loc-header{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 16px;
+  background:var(--s2);
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+  user-select:none;
+  transition:background .15s;
+}
+.loc-header:hover{background:var(--s3);}
+.loc-header-name{
+  font-size:13px;font-weight:700;color:var(--white);
+  display:flex;align-items:center;gap:8px;flex:1;
+}
+.loc-total-pill{
+  background:rgba(59,130,246,0.15);
+  color:var(--blue2);
+  border:1px solid rgba(59,130,246,0.2);
+  padding:2px 10px;border-radius:20px;
+  font-size:11px;font-weight:800;
+  font-family:'JetBrains Mono',monospace;
+}
+.loc-exc-pill{
+  background:rgba(239,68,68,0.15);
+  color:var(--red2);
+  border:1px solid rgba(239,68,68,0.2);
+  padding:2px 10px;border-radius:20px;
+  font-size:10px;font-weight:700;
+}
+.loc-chevron{color:var(--text3);font-size:11px;transition:transform .2s;}
+.loc-chevron.open{transform:rotate(180deg);}
+.loc-body{padding:12px 16px;display:flex;flex-direction:column;gap:10px;}
+.topic-group{background:var(--s1);border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+.topic-group-header{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 14px;
+  border-bottom:1px solid var(--border);
+}
+.topic-group-name{font-size:12px;font-weight:700;color:var(--white);flex:1;}
+.topic-group-count{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;font-weight:700;color:var(--white);
+}
+.topic-color-bar{width:3px;border-radius:2px;align-self:stretch;flex-shrink:0;}
+.dept-list{padding:8px 14px;display:flex;flex-direction:column;gap:5px;}
+.dept-row{
+  display:flex;align-items:center;gap:8px;
+  padding:5px 8px;
+  border-radius:6px;
+  transition:background .15s;
+}
+.dept-row:hover{background:var(--s2);}
+.dept-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;opacity:.7;}
+.dept-name{font-size:11px;color:var(--text2);flex:1;}
+.dept-count{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;font-weight:700;color:var(--white);
+  background:var(--s0);
+  padding:1px 8px;border-radius:10px;
+}
+.dept-pct{font-size:10px;color:var(--text3);width:30px;text-align:right;}
+
+/* ── TOP TREND DEPARTMENTS ── */
+.trend-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.trend-toolbar .filter-label{margin-right:2px;}
+.trend-excluded{margin-left:auto;font-size:10px;color:var(--text3);font-style:italic;}
+.trend-list{display:flex;flex-direction:column;gap:10px;}
+.trend-block{background:var(--s0);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.trend-header{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 16px;
+  background:var(--s2);
+  border-bottom:1px solid var(--border);
+  cursor:pointer;user-select:none;
+  transition:background .15s;
+}
+.trend-header:hover{background:var(--s3);}
+.trend-rank{
+  width:26px;height:26px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;font-weight:800;
+  background:rgba(59,130,246,0.15);color:var(--blue2);
+  border:1px solid rgba(59,130,246,0.2);
+  flex-shrink:0;
+}
+.trend-rank.top1{background:rgba(239,68,68,0.15);color:var(--red2);border-color:rgba(239,68,68,0.25);}
+.trend-rank.top2{background:rgba(245,158,11,0.15);color:var(--amber);border-color:rgba(245,158,11,0.25);}
+.trend-rank.top3{background:rgba(167,139,250,0.15);color:var(--purple);border-color:rgba(167,139,250,0.25);}
+.trend-dept-name{flex:1;font-size:13px;font-weight:700;color:var(--white);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.trend-count-pill{
+  background:rgba(59,130,246,0.15);
+  color:var(--blue2);
+  border:1px solid rgba(59,130,246,0.2);
+  padding:2px 10px;border-radius:20px;
+  font-size:11px;font-weight:800;
+  font-family:'JetBrains Mono',monospace;
+}
+.trend-share-pill{
+  background:var(--s0);
+  color:var(--text2);
+  border:1px solid var(--border);
+  padding:2px 10px;border-radius:20px;
+  font-size:10px;font-weight:700;
+  font-family:'JetBrains Mono',monospace;
+}
+.trend-exc-pill{
+  background:rgba(239,68,68,0.15);
+  color:var(--red2);
+  border:1px solid rgba(239,68,68,0.2);
+  padding:2px 10px;border-radius:20px;
+  font-size:10px;font-weight:700;
+}
+.trend-body{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.trend-sub{background:var(--s1);border:1px solid var(--border);border-radius:9px;padding:11px 13px;}
+.trend-sub-title{
+  font-size:10px;text-transform:uppercase;letter-spacing:.7px;
+  font-weight:700;color:var(--text3);margin-bottom:9px;
+  display:flex;align-items:center;gap:5px;
+}
+.trend-sub-list{display:flex;flex-direction:column;gap:5px;}
+.mini-row{
+  display:flex;align-items:center;gap:8px;
+  padding:4px 6px;border-radius:5px;
+  transition:background .15s;
+}
+.mini-row:hover{background:var(--s2);}
+.mini-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;opacity:.8;}
+.mini-name{font-size:11px;color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mini-count{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;font-weight:700;color:var(--white);
+  background:var(--s0);padding:1px 7px;border-radius:9px;
+}
+.mini-pct{font-size:10px;color:var(--text3);width:32px;text-align:right;}
+
+/* ── SENIOR / AGE CATEGORY ── */
+.kpi.senior .kpi-val{color:#fcd34d;}
+.senior-badge{
+  display:inline-flex;align-items:center;gap:3px;
+  background:rgba(245,158,11,0.15);color:#fcd34d;
+  border:1px solid rgba(245,158,11,0.25);
+  padding:1px 6px;border-radius:10px;
+  font-size:9px;font-weight:700;letter-spacing:.3px;
+  margin-left:6px;
+}
+.age-cat-cell{font-size:10px;font-weight:700;letter-spacing:.4px;}
+.age-cat-senior{color:#fcd34d;}
+.age-cat-adult{color:var(--text3);}
+.tbl tr.senior-row td:first-child{box-shadow:inset 2px 0 0 0 var(--amber);}
+
+/* ── HIERARCHY TOGGLE ── */
+.hier-toggle{display:flex;gap:0;background:var(--s0);border:1px solid var(--border);border-radius:8px;padding:3px;}
+.hier-btn{
+  padding:5px 11px;border:none;background:transparent;
+  color:var(--text2);font-family:'Inter',sans-serif;
+  font-size:11px;font-weight:600;cursor:pointer;
+  border-radius:6px;transition:all .15s;
+}
+.hier-btn.active{background:var(--s3);color:var(--white);box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.hier-btn:hover:not(.active){color:var(--white);}
+
+.expand-controls{display:flex;gap:6px;margin-left:auto;}
+.expand-btn{
+  padding:5px 10px;background:transparent;
+  border:1px solid var(--border2);border-radius:6px;
+  color:var(--text2);font-size:10px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.expand-btn:hover{border-color:var(--text3);color:var(--white);}
+
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,1fr);}.insights-row{grid-template-columns:1fr 1fr;}.aging-grid{grid-template-columns:repeat(2,1fr);}.trend-body{grid-template-columns:1fr;}}
+@media(max-width:700px){.kpi-row{grid-template-columns:1fr 1fr;}.g2{grid-template-columns:1fr;}.insights-row{grid-template-columns:1fr;}.main{padding:14px;}.topbar{padding:0 14px;}}
+</style>
+</head>
+<body>
+
+<!-- ═══ GATE ═══ -->
+<div id="gate">
+  <div class="gate-bg"></div>
+  <div class="gate-card">
+    <div class="gate-logo">🏥</div>
+    <h2>CRM Operations Centre</h2>
+    <p class="gate-sub">Pending Cases Intelligence Dashboard</p>
+    <div class="role-tabs">
+      <button class="role-tab active" id="tab-viewer" onclick="selectRole('viewer')">👁&nbsp; Viewer</button>
+      <button class="role-tab" id="tab-admin" onclick="selectRole('admin')">🔐&nbsp; Admin</button>
+    </div>
+    <div class="gate-hint" id="gate-hint"><strong>Viewer</strong> — Read-only dashboard access</div>
+    <input type="password" class="gate-input" id="pwd" placeholder="••••" maxlength="8" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="gate-btn" onclick="doLogin()">Access Dashboard →</button>
+    <div class="gate-err" id="gate-err">Incorrect password. Please try again.</div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-l">
+      <div class="topbar-logo">🏥</div>
+      <h1>CRM Pending Cases</h1>
+    </div>
+    <div class="topbar-r">
+      <span class="topbar-time" id="last-synced" style="display:none;color:var(--green);"></span>
+      <button class="signout-btn" onclick="autoLoadLiveData()" title="Pull latest data from server">🔄 Refresh</button>
+      <span class="role-pill" id="role-badge"></span>
+      <span class="topbar-time" id="clock"></span>
+      <button class="signout-btn" onclick="signout()">Sign out</button>
+    </div>
+  </div>
+
+  <div id="admin-bar" style="display:none;">
+    <span class="admin-label">🔧 Admin Controls</span>
+    <div class="upload-trigger" onclick="document.getElementById('file-input').click()">📂 Upload New Excel Data</div>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" onchange="handleUpload(event)">
+    <div class="upload-trigger" onclick="downloadCurrentData()" style="background:rgba(34,197,94,0.12);border-color:rgba(34,197,94,0.25);color:#86efac">💾 Download as Excel</div>
+    <span class="upload-status" id="upload-status">No file uploaded — showing embedded snapshot data</span>
+  </div>
+
+  <div class="main">
+
+    <div class="alert-banner" id="alert-banner">
+      <div class="alert-icon">🚨</div>
+      <div class="alert-text"><strong id="alert-txt">—</strong> cases have exceeded the 48-hour resolution SLA and require immediate escalation.</div>
+      <div class="alert-count" id="alert-badge">—</div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-accent" style="background:var(--blue)"></div><div class="kpi-icon">📋</div><div class="kpi-lbl">Total Pending</div><div class="kpi-val" id="k-total">—</div><div class="kpi-meta">All open cases</div></div>
+      <div class="kpi danger"><div class="kpi-accent" style="background:var(--red)"></div><div class="kpi-icon">⚠️</div><div class="kpi-lbl">Exceeded 48 hrs</div><div class="kpi-val" id="k-exc">—</div><div class="kpi-meta" id="k-exc-pct"></div></div>
+      <div class="kpi amber"><div class="kpi-accent" style="background:var(--amber)"></div><div class="kpi-icon">⏳</div><div class="kpi-lbl">Avg Case Age</div><div class="kpi-val" id="k-avg">—</div><div class="kpi-meta">Mean hours open</div></div>
+      <div class="kpi"><div class="kpi-accent" style="background:var(--cyan)"></div><div class="kpi-icon">📍</div><div class="kpi-lbl">Locations</div><div class="kpi-val" id="k-loc">—</div><div class="kpi-meta">Active facilities</div></div>
+      <div class="kpi"><div class="kpi-accent" style="background:var(--purple)"></div><div class="kpi-icon">🏢</div><div class="kpi-lbl">Departments</div><div class="kpi-val" id="k-dept">—</div><div class="kpi-meta">Involved depts</div></div>
+      <div class="kpi senior"><div class="kpi-accent" style="background:var(--amber)"></div><div class="kpi-icon">👴</div><div class="kpi-lbl">Senior Cases (≥60)</div><div class="kpi-val" id="k-senior">—</div><div class="kpi-meta" id="k-senior-pct">—</div></div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div class="sec-head">💡 Operational Intelligence</div>
+    <div class="insights-row" id="insights-row"></div>
+
+    <!-- AGING -->
+    <div class="sec-head">⏰ Case Aging Buckets</div>
+    <div class="card" style="margin-bottom:16px;"><div class="aging-grid" id="aging-grid"></div></div>
+
+    <!-- TOP TREND DEPARTMENTS -->
+    <div class="sec-head">📈 Top Trend Departments — Pending Cases Breakdown</div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">
+        <div class="ct-icon ct-purple">🏢</div>
+        Ranked by Pending Volume — with Location &amp; Topic Distribution
+      </div>
+      <div class="trend-toolbar">
+        <span class="filter-label">Show top:</span>
+        <select class="fsel" id="f-trend-top" onchange="renderTrendDepts()">
+          <option value="5">Top 5</option>
+          <option value="10" selected>Top 10</option>
+          <option value="15">Top 15</option>
+          <option value="999">All</option>
+        </select>
+        <span class="filter-label" style="margin-left:6px;">View:</span>
+        <select class="fsel" id="f-trend-scope" onchange="renderTrendDepts()">
+          <option value="all">All Cases</option>
+          <option value="exceeded">⚠ Exceeded SLA only</option>
+          <option value="senior">👴 Senior (≥60) only</option>
+        </select>
+        <span class="trend-excluded" id="trend-excluded-note"></span>
+      </div>
+      <div class="trend-list" id="trend-list"></div>
+    </div>
+
+    <!-- LOCATION BREAKDOWN -->
+    <div class="sec-head">📍 Hierarchical Breakdown — Location → Department → Topic</div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+        <div class="ct-icon ct-cyan">📍</div>
+        <span>Drill-down with dynamic counts</span>
+        <div class="hier-toggle" style="margin-left:12px;">
+          <button class="hier-btn active" id="hier-btn-dept" onclick="setHierMode('dept')">Loc → Dept → Topic</button>
+          <button class="hier-btn" id="hier-btn-topic" onclick="setHierMode('topic')">Loc → Topic → Dept</button>
+        </div>
+        <div class="expand-controls">
+          <button class="expand-btn" onclick="expandAllLoc(true)">↓ Expand all</button>
+          <button class="expand-btn" onclick="expandAllLoc(false)">↑ Collapse all</button>
+        </div>
+      </div>
+      <div class="loc-panel" id="loc-panel"></div>
+    </div>
+
+    <!-- TOPIC & SUBTOPIC -->
+    <div class="sec-head">💬 Topic &amp; Subtopic Breakdown</div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title"><div class="ct-icon ct-blue">💬</div>Cases by Topic</div>
+        <div class="donut-wrap">
+          <canvas id="topic-canvas" width="110" height="110"></canvas>
+          <div class="donut-legend" id="topic-legend"></div>
+        </div>
+      </div>
+      <div class="card"><div class="card-title"><div class="ct-icon ct-amber">🔖</div>Cases by Subtopic</div><div class="bar-list" id="sub-bars"></div></div>
+    </div>
+
+    <!-- OLDEST -->
+    <div class="sec-head">🕰 Top 10 Oldest Pending Cases</div>
+    <div class="card" style="margin-bottom:16px;">
+      <table class="tbl"><thead><tr><th>#</th><th>CRM #</th><th>Location</th><th>Department</th><th>Topic</th><th>Date Created</th><th>Age</th><th>SLA Status</th></tr></thead>
+      <tbody id="oldest-tbody"></tbody></table>
+    </div>
+
+    <!-- FULL TABLE -->
+    <div class="sec-head">📊 Full Case Register</div>
+    <div class="card">
+      <div class="filter-row">
+        <span class="filter-label">Filter:</span>
+        <select class="fsel" id="f-loc" onchange="renderTable()"><option value="">All Locations</option></select>
+        <select class="fsel" id="f-dept" onchange="renderTable()"><option value="">All Departments</option></select>
+        <select class="fsel" id="f-topic" onchange="renderTable()"><option value="">All Topics</option></select>
+        <select class="fsel" id="f-sla" onchange="renderTable()">
+          <option value="">All SLA Status</option>
+          <option value="exceeded">⚠ Exceeded 48h</option>
+          <option value="ok">✓ Within SLA</option>
+        </select>
+        <select class="fsel" id="f-age-cat" onchange="renderTable()">
+          <option value="">All Ages</option>
+          <option value="Senior">👴 Senior (≥60)</option>
+          <option value="Adult">Adult (&lt;60)</option>
+        </select>
+        <span class="results-count" id="results-count"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>CRM #</th><th>Date Created</th><th>Age</th><th>Location</th><th>Department</th><th>Topic</th><th>Subtopic</th><th>Source Type</th><th>Age (Pt)</th><th>Category</th></tr></thead>
+          <tbody id="main-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════
+//  EMBEDDED SNAPSHOT DATA
+// ══════════════════════════════
+const SEED=[
+  {c:"2822957",mrn:"924065027",age:18,ds:"2026-03-27",topic:"Clinical Request",sub:"Medical Report [156]",dept:"AJCH MENTAL HEALTH",loc:"AJCH",srcType:"Patient",h:1169.22},
+  {c:"2854276",mrn:"4112482",age:39,ds:"2026-03-31",topic:"Clinical Request",sub:"Telemed Call-Back [155]",dept:"LH ENDOMETRIOSIS",loc:"LH",srcType:"Patient",h:1073.22},
+  {c:"2879016",mrn:"98089935",age:44,ds:"2026-04-02",topic:"Appointment Scheduling",sub:"Change Date/Time [131]",dept:"DH NEPHROLOGY",loc:"DH",srcType:"Patient",h:1025.22},
+  {c:"2879834",mrn:"922673695",age:40,ds:"2026-04-02",topic:"Clinical Request",sub:"Other [144]",dept:"Unknown",loc:"Unknown",srcType:"Patient",h:1025.22},
+  {c:"2912108",mrn:"924262823",age:12,ds:"2026-04-06",topic:"Clinical Request",sub:"Medical Report [156]",dept:"AJCH MENTAL HEALTH",loc:"AJCH",srcType:"Family Member",h:929.22},
+  {c:"2912294",mrn:"920027657",age:9,ds:"2026-04-06",topic:"Clinical Request",sub:"Telemed Call-Back [155]",dept:"DH IMMUNOLOGY CLINIC",loc:"DH",srcType:"Family Member",h:929.22},
+  {c:"2912840",mrn:"8911151",age:72,ds:"2026-04-06",topic:"Clinical Request",sub:"Renew Medication [152]",dept:"Unknown",loc:"Unknown",srcType:"Patient",h:929.22},
+  {c:"2928153",mrn:"6957358",age:69,ds:"2026-04-07",topic:"Clinical Request",sub:"Procedure Scheduling [165]",dept:"DH MINOR OT PERIOP",loc:"DH",srcType:"Patient",h:905.22}
+];
+
+let DATA=[...SEED];
+let ROLE='viewer';
+let selectedRole='viewer';
+
+// ══════════════════════════════
+//  CONFIGURATION
+// ══════════════════════════════
+// Departments to exclude from Top Trend calculations.
+// Add up to 5 (or more) department names exactly as they appear in the data.
+// Excluded depts will NOT appear in Top Trends and will NOT affect trend %.
+// They REMAIN in the raw register, KPI counts, and hierarchical breakdown.
+let excludedDepartments = [
+  // e.g. 'AJCH MENTAL HEALTH',
+  // e.g. 'DH NEPHROLOGY',
+];
+
+// Age threshold for Senior classification
+const SENIOR_AGE_THRESHOLD = 60;
+
+// Hierarchy view mode for the Location breakdown panel: 'dept' or 'topic'
+let hierMode = 'dept';
+
+// Returns 'Senior' if age >= 60, otherwise 'Adult'
+function ageCategory(age){
+  const n = Number(age);
+  if(!isFinite(n) || n<=0) return 'Adult';
+  return n >= SENIOR_AGE_THRESHOLD ? 'Senior' : 'Adult';
+}
+
+// Returns true if a department is excluded from trend analytics
+function isExcludedDept(dept){
+  if(!dept) return false;
+  return excludedDepartments.some(x => String(x).trim().toLowerCase() === String(dept).trim().toLowerCase());
+}
+
+const COLORS=['#3b82f6','#22d3ee','#a78bfa','#22c55e','#f59e0b','#ec4899','#f97316','#14b8a6','#6366f1','#84cc16'];
+const LOC_BADGE={AJCH:'b-cyan',LH:'b-blue',DH:'b-amber',Unknown:'b-gray'};
+
+// ── PASSWORDS ──
+// Admin (can upload):  2026
+// Viewer (read-only):  1234
+const PASSWORDS={viewer:'1234',admin:'2026'};
+
+// ── GATE ──
+function selectRole(r){
+  selectedRole=r;
+  document.getElementById('tab-viewer').classList.toggle('active',r==='viewer');
+  document.getElementById('tab-admin').classList.toggle('active',r==='admin');
+  document.getElementById('gate-hint').innerHTML=r==='admin'
+    ?'<strong>Admin</strong> — Can upload &amp; refresh daily data'
+    :'<strong>Viewer</strong> — Read-only dashboard access';
+  document.getElementById('gate-err').style.display='none';
+}
+function doLogin(){
+  const v=document.getElementById('pwd').value;
+  if(v===PASSWORDS[selectedRole]){
+    ROLE=selectedRole;
+    document.getElementById('gate').style.display='none';
+    document.getElementById('app').style.display='block';
+    if(ROLE==='admin'){
+      document.getElementById('admin-bar').style.display='flex';
+      document.getElementById('role-badge').textContent='ADMIN';
+      document.getElementById('role-badge').className='role-pill role-admin';
+    }else{
+      document.getElementById('role-badge').textContent='VIEWER';
+      document.getElementById('role-badge').className='role-pill role-viewer';
+    }
+    init();
+  }else{
+    const err=document.getElementById('gate-err');
+    err.textContent=v===''?'Please enter a password.':'Incorrect password. Try again.';
+    err.style.display='block';
+    document.getElementById('pwd').value='';
+    document.getElementById('pwd').focus();
+  }
+}
+function signout(){
+  document.getElementById('gate').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('pwd').value='';
+  document.getElementById('gate-err').style.display='none';
+  selectRole('viewer');
+}
+
+// ── UPLOAD ──
+// ══════════════════════════════
+//  DATA LOADING
+// ══════════════════════════════
+// URL of the live Excel file. When hosted, place data.xlsx next to this HTML file.
+// The dashboard will auto-load it on page open so all viewers see fresh data.
+const LIVE_DATA_URL = 'data.xlsx';
+
+// Parse an ArrayBuffer (from upload OR fetch) into our DATA shape
+function parseWorkbook(arrayBuffer){
+  const wb=XLSX.read(new Uint8Array(arrayBuffer),{type:'array',cellDates:true});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{raw:false});
+  const now=new Date();
+  return rows.map(r=>{
+    const d=r['Date Created']?new Date(r['Date Created']):null;
+    const age=parseInt(r['Age'])||0;
+    return{
+      c:String(r['CRM #']||''),mrn:String(r['MRN']||''),age:age,
+      ageCat:ageCategory(age),
+      ds:d?d.toISOString().split('T')[0]:'',
+      topic:r['Topic']||'Unknown',sub:r['CRM Subtopic']||'Unknown',
+      dept:r['Attached Department']||'Unknown',loc:r['Attached Location']||'Unknown',
+      srcType:r['Source Type']||'',h:d?(now-d)/3600000:0
+    };
+  }).filter(r=>r.c);
+}
+
+// Auto-load data.xlsx from the hosting URL (so viewers see live data without uploading)
+async function autoLoadLiveData(){
+  try{
+    const res=await fetch(LIVE_DATA_URL,{cache:'no-store'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const buf=await res.arrayBuffer();
+    const parsed=parseWorkbook(buf);
+    if(parsed.length){
+      DATA=parsed;
+      const st=document.getElementById('upload-status');
+      if(st){
+        st.textContent=`✅ Live data loaded — ${DATA.length} records (auto-synced)`;
+        st.className='upload-status ok';
+      }
+      // Show a small "last synced" indicator
+      const lastSynced=document.getElementById('last-synced');
+      if(lastSynced){
+        lastSynced.textContent='Last synced: '+new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+        lastSynced.style.display='inline';
+      }
+      renderAll();
+      return true;
+    }
+  }catch(err){
+    // Silently fall back to embedded SEED data — dashboard still works
+    console.warn('Live data not available, using embedded snapshot:',err.message);
+  }
+  return false;
+}
+
+function handleUpload(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      DATA=parseWorkbook(ev.target.result);
+      const st=document.getElementById('upload-status');
+      st.textContent=`✅ ${DATA.length} records loaded — ${file.name}`;
+      st.className='upload-status ok';
+      renderAll();
+    }catch(err){alert('Error reading file: '+err.message);}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// Export current DATA back to an Excel file (named data.xlsx so it can be re-uploaded to host)
+function downloadCurrentData(){
+  if(!DATA.length){alert('No data to export.');return;}
+  const rows=DATA.map(d=>({
+    'CRM #':d.c,'MRN':d.mrn,'Age':d.age,'Date Created':d.ds,
+    'Topic':d.topic,'CRM Subtopic':d.sub,
+    'Attached Department':d.dept,'Attached Location':d.loc,
+    'Source Type':d.srcType
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Pending Cases');
+  XLSX.writeFile(wb,'data.xlsx');
+}
+
+// ── HELPERS ──
+function countBy(field){
+  const m={};
+  DATA.forEach(d=>{const v=d[field]||'Unknown';m[v]=(m[v]||0)+1;});
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+// Collapse depts/subtopics with count=1 into "Others (N items)"
+function smartGroup(entries,topN=6){
+  if(entries.length<=topN)return entries;
+  const top=entries.slice(0,topN);
+  const rest=entries.slice(topN);
+  const othersTotal=rest.reduce((s,e)=>s+e[1],0);
+  if(othersTotal>0)top.push([`Others (${rest.length} more)`,othersTotal]);
+  return top;
+}
+function fmtH(h){
+  const H=Math.round(h);
+  if(H<24)return H+'h';
+  const d=Math.floor(H/24),r=H%24;
+  return r>0?`${d}d ${r}h`:`${d}d`;
+}
+function hCls(h){return h>48?'hrs-crit':h>24?'hrs-warn':'hrs-ok';}
+
+// ── KPIs ──
+function renderKPIs(){
+  const total=DATA.length;
+  const exc=DATA.filter(d=>d.h>48).length;
+  const avg=total?Math.round(DATA.reduce((s,d)=>s+d.h,0)/total):0;
+  const locs=new Set(DATA.map(d=>d.loc).filter(v=>v!=='Unknown'));
+  const depts=new Set(DATA.map(d=>d.dept).filter(v=>v!=='Unknown'));
+  const seniors=DATA.filter(d=>ageCategory(d.age)==='Senior').length;
+  document.getElementById('k-total').textContent=total;
+  document.getElementById('k-exc').textContent=exc;
+  document.getElementById('k-exc-pct').textContent=total?`${Math.round(exc/total*100)}% of total cases`:'';
+  document.getElementById('k-avg').textContent=fmtH(avg);
+  document.getElementById('k-loc').textContent=locs.size;
+  document.getElementById('k-dept').textContent=depts.size;
+  document.getElementById('k-senior').textContent=seniors;
+  document.getElementById('k-senior-pct').textContent=total?`${Math.round(seniors/total*100)}% of total · age ≥${SENIOR_AGE_THRESHOLD}`:'';
+  document.getElementById('alert-txt').textContent=`${exc} case${exc!==1?'s':''}`;
+  document.getElementById('alert-badge').textContent=exc;
+  document.getElementById('alert-banner').style.display=exc>0?'flex':'none';
+}
+
+// ── INSIGHTS ──
+function renderInsights(){
+  const total=DATA.length;
+  if(!total){document.getElementById('insights-row').innerHTML='';return;}
+  const exc=DATA.filter(d=>d.h>48);
+  const maxCase=DATA.reduce((a,b)=>b.h>a.h?b:a,DATA[0]);
+  const locC=countBy('loc');
+  const topLoc=locC[0];
+  const deptC=countBy('dept').filter(e=>e[0]!=='Unknown' && !isExcludedDept(e[0]));
+  const topDept=deptC[0];
+  const topicC=countBy('topic');
+  const bySrc={};DATA.forEach(d=>{bySrc[d.srcType]=(bySrc[d.srcType]||0)+1;});
+  const pts=bySrc['Patient']||0,fam=bySrc['Family Member']||0;
+
+  // Senior analytics
+  const seniors=DATA.filter(d=>ageCategory(d.age)==='Senior');
+  const seniorExc=seniors.filter(d=>d.h>48).length;
+  const seniorPct=Math.round(seniors.length/total*100);
+
+  // Backlog driver: top 3 depts (excluding configured) share of total
+  const top3=deptC.slice(0,3);
+  const top3Sum=top3.reduce((s,e)=>s+e[1],0);
+  const top3Pct=total?Math.round(top3Sum/total*100):0;
+  const driverNames=top3.map(e=>e[0]).join(', ')||'—';
+
+  const items=[
+    {icon:'🚨',cls:'red',title:'SLA Breach Alert',
+     body:exc.length===0?'All cases are within the 48-hour SLA. Monitor closely for new arrivals.'
+       :`${exc.length} case${exc.length>1?'s':''} (${Math.round(exc.length/total*100)}%) have breached the 48h SLA. Immediate escalation required for all red-highlighted cases.`},
+    {icon:'⏱',cls:'amber',title:'Oldest Open Case',
+     body:maxCase?`CRM #${maxCase.c} (${maxCase.ds}) has been open for ${fmtH(maxCase.h)} — Location: ${maxCase.loc}, Dept: ${maxCase.dept}. Priority resolution needed.`:'No data.'},
+    {icon:'📍',cls:'cyan',title:'Highest Volume Location',
+     body:topLoc?`${topLoc[0]} carries ${topLoc[1]} cases (${Math.round(topLoc[1]/total*100)}% of total load). Review staffing and escalation capacity for this facility.`:'No location data.'},
+    {icon:'🏢',cls:'purple',title:'Backlog Drivers (Top 3)',
+     body:top3.length?`${driverNames} together account for ${top3Sum} cases — ${top3Pct}% of the total backlog. These are the highest-leverage areas for operational intervention.`:'No department data.'},
+    {icon:'👴',cls:'amber',title:'Senior Cases (≥60)',
+     body:seniors.length===0?'No senior (≥60) pending cases currently.'
+       :`${seniors.length} senior case${seniors.length>1?'s':''} (${seniorPct}% of total)${seniorExc>0?` — ⚠ ${seniorExc} already past SLA`:''}. Prioritize clinical follow-up for this vulnerable cohort.`},
+    {icon:'💬',cls:'blue',title:'Dominant Request Type',
+     body:topicC[0]?`${topicC[0][0]} makes up ${Math.round(topicC[0][1]/total*100)}% of pending cases. Ensure relevant review queues are fully staffed and prioritized.`:'No topic data.'},
+    {icon:'👥',cls:'green',title:'Contact Source Split',
+     body:`${pts} direct patient contact${pts!==1?'s':''} vs ${fam} family member${fam!==1?'s':''}. Ensure callback confirmations are sent for all family-reported cases.`}
+  ];
+  document.getElementById('insights-row').innerHTML=items.map(i=>`
+    <div class="insight ${i.cls}">
+      <div class="insight-icon">${i.icon}</div>
+      <div><div class="insight-title">${i.title}</div><div class="insight-body">${i.body}</div></div>
+    </div>`).join('');
+}
+
+// ── AGING ──
+function renderAging(){
+  const buckets=[
+    {l:'&lt; 24 hrs',fn:d=>d.h<24,cls:''},
+    {l:'24 – 48 hrs',fn:d=>d.h>=24&&d.h<48,cls:'warn'},
+    {l:'48 – 72 hrs',fn:d=>d.h>=48&&d.h<72,cls:'crit'},
+    {l:'&gt; 72 hrs',fn:d=>d.h>=72,cls:'crit'},
+  ];
+  document.getElementById('aging-grid').innerHTML=buckets.map(b=>{
+    const cnt=DATA.filter(b.fn).length;
+    return`<div class="aging-cell ${b.cls}"><div class="av">${cnt}</div><div class="al">${b.l}</div></div>`;
+  }).join('');
+}
+
+// ── BARS ──
+function renderBars(id,rawEntries,topN=6){
+  const entries=smartGroup(rawEntries,topN);
+  const total=entries.reduce((s,e)=>s+e[1],0);
+  const max=entries[0]?.[1]||1;
+  document.getElementById(id).innerHTML=entries.map(([lbl,cnt],i)=>{
+    const pct=Math.round(cnt/total*100);
+    const w=Math.round(cnt/max*100);
+    return`<div class="brow" title="${lbl}">
+      <div class="blabel">${lbl}</div>
+      <div class="btrack"><div class="bfill" style="width:${w}%;background:${COLORS[i%COLORS.length]}">${cnt}</div></div>
+      <div class="bpct">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ── DONUT ──
+function renderDonut(canvasId,legendId,entries){
+  const canvas=document.getElementById(canvasId);
+  const ctx=canvas.getContext('2d');
+  const total=entries.reduce((s,e)=>s+e[1],0);
+  const cx=55,cy=55,R=42,r=27;
+  ctx.clearRect(0,0,110,110);
+  let angle=-Math.PI/2;
+  entries.forEach(([,cnt],i)=>{
+    const sweep=(cnt/total)*2*Math.PI;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,angle,angle+sweep);ctx.closePath();
+    ctx.fillStyle=COLORS[i%COLORS.length];ctx.fill();
+    angle+=sweep;
+  });
+  ctx.beginPath();ctx.arc(cx,cy,r,0,2*Math.PI);ctx.fillStyle='#111827';ctx.fill();
+  ctx.fillStyle='#f1f5f9';ctx.font='bold 15px monospace';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(total,cx,cy);
+  document.getElementById(legendId).innerHTML=entries.map(([lbl,cnt],i)=>`
+    <div class="leg-item">
+      <div class="leg-dot" style="background:${COLORS[i%COLORS.length]}"></div>
+      <span>${lbl}</span>
+      <span class="leg-val">${cnt}</span>
+      <span class="leg-pct">${Math.round(cnt/total*100)}%</span>
+    </div>`).join('');
+}
+
+// ── OLDEST TABLE — Top 10 oldest cases globally ──
+function renderOldest(){
+  const rows=[...DATA].sort((a,b)=>b.h-a.h).slice(0,10);
+  document.getElementById('oldest-tbody').innerHTML=rows.length===0
+    ?`<tr><td colspan="8" class="empty">No data available.</td></tr>`
+    :rows.map((d,i)=>{
+      const exc=d.h>48;
+      const lb=LOC_BADGE[d.loc]||'b-gray';
+      const rank=i===0?'🥇':i===1?'🥈':i===2?'🥉':`<span style="color:var(--text3);font-weight:700;font-size:11px">#${i+1}</span>`;
+      return`<tr class="${exc?'erow':''}">
+        <td style="text-align:center;width:36px">${rank}</td>
+        <td class="mono">${d.c}</td>
+        <td><span class="badge ${lb}">${d.loc}</span></td>
+        <td style="font-size:11px;color:var(--text2)">${d.dept}</td>
+        <td><span class="badge b-blue" style="font-size:10px">${d.topic}</span></td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2)">${d.ds}</td>
+        <td><span class="${exc?'hrs-crit':d.h>24?'hrs-warn':'hrs-ok'}">${exc?'⚠ ':''}${fmtH(d.h)}</span></td>
+        <td>${exc?'<span class="badge b-red">Exceeded SLA</span>':'<span class="badge b-green">Within SLA</span>'}</td>
+      </tr>`;
+    }).join('');
+}
+
+// ── LOCATION DRILL-DOWN PANEL ──
+const TOPIC_COLORS={
+  'Clinical Request':'#3b82f6',
+  'Appointment Scheduling':'#22d3ee',
+  'Medication':'#a78bfa',
+  'Unknown':'#64748b'
+};
+function topicColor(t){
+  return TOPIC_COLORS[t]||COLORS[Object.keys(TOPIC_COLORS).length%COLORS.length];
+}
+
+function renderLocPanel(){
+  // Build structure based on hierMode:
+  //   'dept'  -> loc → dept → topic   (new core hierarchy)
+  //   'topic' -> loc → topic → dept   (original view)
+  const locMap={};
+  DATA.forEach(d=>{
+    const l=d.loc||'Unknown';
+    if(!locMap[l])locMap[l]={total:0,exc:0,senior:0,groups:{}};
+    locMap[l].total++;
+    if(d.h>48)locMap[l].exc++;
+    if(ageCategory(d.age)==='Senior')locMap[l].senior++;
+
+    const primary = hierMode==='dept' ? (d.dept||'Unknown') : (d.topic||'Unknown');
+    const secondary = hierMode==='dept' ? (d.topic||'Unknown') : (d.dept||'Unknown');
+
+    if(!locMap[l].groups[primary])locMap[l].groups[primary]={count:0,exc:0,senior:0,children:{}};
+    locMap[l].groups[primary].count++;
+    if(d.h>48)locMap[l].groups[primary].exc++;
+    if(ageCategory(d.age)==='Senior')locMap[l].groups[primary].senior++;
+    locMap[l].groups[primary].children[secondary]=(locMap[l].groups[primary].children[secondary]||0)+1;
+  });
+
+  // Sort locations by total desc
+  const locs=Object.entries(locMap).sort((a,b)=>b[1].total-a[1].total);
+
+  const html=locs.map(([loc,data],li)=>{
+    const lb=LOC_BADGE[loc]||'b-gray';
+    const excHtml=data.exc>0?`<span class="loc-exc-pill">⚠ ${data.exc} exceeded</span>`:'';
+    const seniorHtml=data.senior>0?`<span class="senior-badge">👴 ${data.senior} senior</span>`:'';
+
+    // Sort primaries desc by count
+    const groups=Object.entries(data.groups).sort((a,b)=>b[1].count-a[1].count);
+
+    const groupsHtml=groups.map(([primary,gdata])=>{
+      // Color: for 'dept' mode use a stable blue/purple ladder; for 'topic' mode use topic color
+      const color = hierMode==='topic' ? topicColor(primary) : COLORS[Math.abs(hashStr(primary))%COLORS.length];
+
+      // Sort children desc
+      const children=Object.entries(gdata.children).sort((a,b)=>b[1]-a[1]);
+      const childrenHtml=children.map(([childName,cnt])=>{
+        const pct=Math.round(cnt/gdata.count*100);
+        return`<div class="dept-row">
+          <div class="dept-dot" style="background:${color}"></div>
+          <div class="dept-name">${escapeHtml(childName)}</div>
+          <div class="dept-count">${cnt}</div>
+          <div class="dept-pct">${pct}%</div>
+        </div>`;
+      }).join('');
+
+      const excBadge = gdata.exc>0 ? `<span class="loc-exc-pill" style="font-size:9px;padding:1px 7px">⚠ ${gdata.exc}</span>` : '';
+      return`<div class="topic-group">
+        <div class="topic-group-header">
+          <div class="topic-color-bar" style="background:${color}"></div>
+          <div class="topic-group-name">${escapeHtml(primary)}</div>
+          ${excBadge}
+          <div class="topic-group-count">${gdata.count}</div>
+        </div>
+        <div class="dept-list">${childrenHtml}</div>
+      </div>`;
+    }).join('');
+
+    const blockId='loc-block-'+li;
+    return`<div class="loc-block">
+      <div class="loc-header" onclick="toggleLocBlock('${blockId}')">
+        <div class="loc-header-name">
+          <span class="badge ${lb}">${loc}</span>
+          <span style="color:var(--text2);font-weight:400;font-size:12px">${loc==='AJCH'?'Al Jalila Children\'s Hospital':loc==='LH'?'Latifa Hospital':loc==='DH'?'Dubai Hospital':loc}</span>
+        </div>
+        <span class="loc-total-pill">${data.total} case${data.total!==1?'s':''}</span>
+        ${seniorHtml}
+        ${excHtml}
+        <span class="loc-chevron open" id="chev-${blockId}">▾</span>
+      </div>
+      <div class="loc-body" id="${blockId}">${groupsHtml}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('loc-panel').innerHTML=html||`<div class="empty">No data available.</div>`;
+}
+
+function toggleLocBlock(id){
+  const body=document.getElementById(id);
+  const chev=document.getElementById('chev-'+id);
+  const open=body.style.display!=='none';
+  body.style.display=open?'none':'flex';
+  chev.classList.toggle('open',!open);
+}
+
+function expandAllLoc(open){
+  document.querySelectorAll('.loc-body').forEach(b=>{b.style.display=open?'flex':'none';});
+  document.querySelectorAll('.loc-chevron').forEach(c=>{c.classList.toggle('open',open);});
+}
+
+function setHierMode(mode){
+  hierMode=mode;
+  document.getElementById('hier-btn-dept').classList.toggle('active',mode==='dept');
+  document.getElementById('hier-btn-topic').classList.toggle('active',mode==='topic');
+  renderLocPanel();
+}
+
+// Simple stable hash for consistent colors per dept name
+function hashStr(s){
+  let h=0;
+  for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0;}
+  return h;
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ══════════════════════════════
+//  TOP TREND DEPARTMENTS
+// ══════════════════════════════
+function renderTrendDepts(){
+  const topN=parseInt(document.getElementById('f-trend-top').value)||10;
+  const scope=document.getElementById('f-trend-scope').value||'all';
+
+  // Apply scope filter
+  let pool=DATA.slice();
+  if(scope==='exceeded')pool=pool.filter(d=>d.h>48);
+  else if(scope==='senior')pool=pool.filter(d=>ageCategory(d.age)==='Senior');
+
+  // Build department map — EXCLUDE configured departments and 'Unknown'
+  const deptMap={};
+  pool.forEach(d=>{
+    const dp=d.dept||'Unknown';
+    if(dp==='Unknown')return;
+    if(isExcludedDept(dp))return;
+    if(!deptMap[dp])deptMap[dp]={count:0,exc:0,senior:0,locs:{},topics:{}};
+    deptMap[dp].count++;
+    if(d.h>48)deptMap[dp].exc++;
+    if(ageCategory(d.age)==='Senior')deptMap[dp].senior++;
+    const l=d.loc||'Unknown';
+    deptMap[dp].locs[l]=(deptMap[dp].locs[l]||0)+1;
+    const t=d.topic||'Unknown';
+    deptMap[dp].topics[t]=(deptMap[dp].topics[t]||0)+1;
+  });
+
+  // Total used as denominator for % share = total pending (in scope, excluded depts removed)
+  const denom=Object.values(deptMap).reduce((s,v)=>s+v.count,0);
+
+  // Sort highest → lowest, then slice topN
+  const ranked=Object.entries(deptMap).sort((a,b)=>b[1].count-a[1].count);
+  const shown=ranked.slice(0,topN);
+
+  // Excluded note
+  const excNote=document.getElementById('trend-excluded-note');
+  if(excludedDepartments.length){
+    excNote.textContent=`Excluding ${excludedDepartments.length} dept${excludedDepartments.length>1?'s':''}: ${excludedDepartments.join(', ')}`;
+  }else{
+    excNote.textContent='No departments excluded · edit `excludedDepartments` in source to configure';
+  }
+
+  const wrap=document.getElementById('trend-list');
+  if(!shown.length){
+    wrap.innerHTML=`<div class="empty">No department data available for the selected scope.</div>`;
+    return;
+  }
+
+  wrap.innerHTML=shown.map(([dept,info],i)=>{
+    const rank=i+1;
+    const rankCls=rank===1?'top1':rank===2?'top2':rank===3?'top3':'';
+    const sharePct=denom?((info.count/denom)*100):0;
+    const shareTxt=sharePct.toFixed(1)+'%';
+    const excPill=info.exc>0?`<span class="trend-exc-pill">⚠ ${info.exc} SLA</span>`:'';
+    const seniorPill=info.senior>0?`<span class="senior-badge">👴 ${info.senior}</span>`:'';
+
+    // Sort distributions
+    const locs=Object.entries(info.locs).sort((a,b)=>b[1]-a[1]);
+    const topics=Object.entries(info.topics).sort((a,b)=>b[1]-a[1]);
+
+    const locRows=locs.map(([l,c])=>{
+      const pct=Math.round(c/info.count*100);
+      const lb=LOC_BADGE[l]||'b-gray';
+      return`<div class="mini-row">
+        <span class="badge ${lb}" style="font-size:9px">${l}</span>
+        <div class="mini-name"></div>
+        <div class="mini-count">${c}</div>
+        <div class="mini-pct">${pct}%</div>
+      </div>`;
+    }).join('');
+
+    const topicRows=topics.map(([t,c])=>{
+      const pct=Math.round(c/info.count*100);
+      const color=topicColor(t);
+      return`<div class="mini-row">
+        <div class="mini-dot" style="background:${color}"></div>
+        <div class="mini-name">${escapeHtml(t)}</div>
+        <div class="mini-count">${c}</div>
+        <div class="mini-pct">${pct}%</div>
+      </div>`;
+    }).join('');
+
+    const blockId='trend-block-'+i;
+    return`<div class="trend-block">
+      <div class="trend-header" onclick="toggleTrendBlock('${blockId}')">
+        <div class="trend-rank ${rankCls}">#${rank}</div>
+        <div class="trend-dept-name">${escapeHtml(dept)}</div>
+        ${seniorPill}
+        ${excPill}
+        <span class="trend-share-pill">${shareTxt}</span>
+        <span class="trend-count-pill">${info.count}</span>
+        <span class="loc-chevron open" id="chev-${blockId}">▾</span>
+      </div>
+      <div class="trend-body" id="${blockId}">
+        <div class="trend-sub">
+          <div class="trend-sub-title">📍 Location distribution</div>
+          <div class="trend-sub-list">${locRows||'<div class="empty" style="padding:10px;font-size:11px">No location data</div>'}</div>
+        </div>
+        <div class="trend-sub">
+          <div class="trend-sub-title">💬 Topic distribution</div>
+          <div class="trend-sub-list">${topicRows||'<div class="empty" style="padding:10px;font-size:11px">No topic data</div>'}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleTrendBlock(id){
+  const body=document.getElementById(id);
+  const chev=document.getElementById('chev-'+id);
+  const open=body.style.display!=='none';
+  body.style.display=open?'grid':'none';
+  chev.classList.toggle('open',!open);
+}
+
+// ── FILTERS & MAIN TABLE ──
+function populateFilters(){
+  const uniq=f=>[...new Set(DATA.map(d=>d[f]))].filter(Boolean).sort();
+  const fill=(id,vals,label)=>{
+    const sel=document.getElementById(id),cur=sel.value;
+    sel.innerHTML=`<option value="">All ${label}</option>`;
+    vals.forEach(v=>sel.innerHTML+=`<option${v===cur?' selected':''}>${v}</option>`);
+  };
+  fill('f-loc',uniq('loc'),'Locations');
+  fill('f-dept',uniq('dept'),'Departments');
+  fill('f-topic',uniq('topic'),'Topics');
+}
+function renderTable(){
+  const lv=document.getElementById('f-loc').value;
+  const dv=document.getElementById('f-dept').value;
+  const tv=document.getElementById('f-topic').value;
+  const sv=document.getElementById('f-sla').value;
+  const av=document.getElementById('f-age-cat').value;
+  let rows=DATA.filter(d=>{
+    if(lv&&d.loc!==lv)return false;
+    if(dv&&d.dept!==dv)return false;
+    if(tv&&d.topic!==tv)return false;
+    if(sv==='exceeded'&&d.h<=48)return false;
+    if(sv==='ok'&&d.h>48)return false;
+    if(av&&ageCategory(d.age)!==av)return false;
+    return true;
+  }).sort((a,b)=>b.h-a.h);
+  document.getElementById('results-count').innerHTML=`<strong>${rows.length}</strong> case${rows.length!==1?'s':''}`;
+  document.getElementById('main-tbody').innerHTML=rows.map(d=>{
+    const exc=d.h>48;
+    const lb=LOC_BADGE[d.loc]||'b-gray';
+    const cat=ageCategory(d.age);
+    const catCls=cat==='Senior'?'age-cat-senior':'age-cat-adult';
+    const rowCls=[exc?'erow':'',cat==='Senior'?'senior-row':''].filter(Boolean).join(' ');
+    return`<tr class="${rowCls}">
+      <td class="mono">${d.c}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2)">${d.ds}</td>
+      <td><span class="${hCls(d.h)}">${exc?'⚠ ':''}${fmtH(d.h)}</span></td>
+      <td><span class="badge ${lb}">${d.loc}</span></td>
+      <td style="font-size:11px;color:var(--text2)">${d.dept}</td>
+      <td><span class="badge b-blue" style="font-size:10px">${d.topic}</span></td>
+      <td style="font-size:11px;color:var(--text3)">${d.sub}</td>
+      <td style="font-size:11px;color:var(--text3)">${d.srcType}</td>
+      <td style="text-align:center;color:var(--text2)">${d.age}</td>
+      <td class="age-cat-cell ${catCls}" style="text-align:center">${cat==='Senior'?'👴 SENIOR':'ADULT'}</td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="10" class="empty">No cases match the selected filters.</td></tr>`;
+}
+
+// ── CLOCK (only thing that ticks — no data re-render) ──
+function tickClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    n.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' · '+
+    n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+// ── RENDER ALL (called once on login, once per upload) ──
+function renderAll(){
+  renderKPIs();renderInsights();renderAging();
+  renderTrendDepts();
+  renderLocPanel();
+  renderDonut('topic-canvas','topic-legend',countBy('topic'));
+  renderBars('sub-bars',countBy('sub'),6);
+  renderOldest();populateFilters();renderTable();
+}
+
+function init(){
+  renderAll();
+  tickClock();
+  setInterval(tickClock,1000); // clock only — zero performance impact
+  // Try to auto-load fresh data from the hosting URL on every login
+  autoLoadLiveData();
+}
+</script>
+</body>
+</html>
